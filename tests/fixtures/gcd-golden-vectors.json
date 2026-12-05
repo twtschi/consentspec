@@ -1,0 +1,180 @@
+{
+  "sources": [
+    "Simo Ahava — Consent Mode v2 gcd/gcs decoding reference",
+    "Analytics Debugger (David Vallejo) — Google Consent Mode v2 state matrix",
+    "Stape — Server-Side GTM Consent Parser specification"
+  ],
+  "gcsVectors": [
+    { "raw": "G100", "valid": true, "ad_storage": "denied", "analytics_storage": "denied" },
+    { "raw": "G101", "valid": true, "ad_storage": "denied", "analytics_storage": "granted" },
+    { "raw": "G110", "valid": true, "ad_storage": "granted", "analytics_storage": "denied" },
+    { "raw": "G111", "valid": true, "ad_storage": "granted", "analytics_storage": "granted" },
+    { "raw": "G120", "valid": false, "ad_storage": "not_set", "analytics_storage": "not_set" },
+    { "raw": "", "valid": false, "ad_storage": "not_set", "analytics_storage": "not_set" }
+  ],
+  "gcdVectors": [
+    {
+      "name": "all_denied_default_no_update_v13",
+      "raw": "13p3p3p3p5l1",
+      "valid": true,
+      "version": "13",
+      "isV2Complete": true,
+      "expected": {
+        "ad_storage": { "code": "p", "defaultState": "denied", "updateState": "not_set", "effectiveState": "denied" },
+        "analytics_storage": { "code": "p", "defaultState": "denied", "updateState": "not_set", "effectiveState": "denied" },
+        "ad_user_data": { "code": "p", "defaultState": "denied", "updateState": "not_set", "effectiveState": "denied" },
+        "ad_personalization": { "code": "p", "defaultState": "denied", "updateState": "not_set", "effectiveState": "denied" }
+      }
+    },
+    {
+      "name": "all_denied_default_denied_update",
+      "raw": "13q3q3q3q5l1",
+      "valid": true,
+      "version": "13",
+      "isV2Complete": true,
+      "expected": {
+        "ad_storage": { "code": "q", "defaultState": "denied", "updateState": "denied", "effectiveState": "denied" },
+        "analytics_storage": { "code": "q", "defaultState": "denied", "updateState": "denied", "effectiveState": "denied" },
+        "ad_user_data": { "code": "q", "defaultState": "denied", "updateState": "denied", "effectiveState": "denied" },
+        "ad_personalization": { "code": "q", "defaultState": "denied", "updateState": "denied", "effectiveState": "denied" }
+      }
+    },
+    {
+      "name": "all_denied_default_granted_update",
+      "raw": "13r3r3r3r5l1",
+      "valid": true,
+      "version": "13",
+      "isV2Complete": true,
+      "expected": {
+        "ad_storage": { "code": "r", "defaultState": "denied", "updateState": "granted", "effectiveState": "granted" },
+        "analytics_storage": { "code": "r", "defaultState": "denied", "updateState": "granted", "effectiveState": "granted" },
+        "ad_user_data": { "code": "r", "defaultState": "denied", "updateState": "granted", "effectiveState": "granted" },
+        "ad_personalization": { "code": "r", "defaultState": "denied", "updateState": "granted", "effectiveState": "granted" }
+      }
+    },
+    {
+      "name": "all_granted_default_no_update",
+      "raw": "13t3t3t3t5l1",
+      "valid": true,
+      "version": "13",
+      "isV2Complete": true,
+      "expected": {
+        "ad_storage": { "code": "t", "defaultState": "granted", "updateState": "not_set", "effectiveState": "granted" },
+        "analytics_storage": { "code": "t", "defaultState": "granted", "updateState": "not_set", "effectiveState": "granted" },
+        "ad_user_data": { "code": "t", "defaultState": "granted", "updateState": "not_set", "effectiveState": "granted" },
+        "ad_personalization": { "code": "t", "defaultState": "granted", "updateState": "not_set", "effectiveState": "granted" }
+      }
+    },
+    {
+      "name": "all_granted_default_denied_update",
+      "raw": "13u3u3u3u5l1",
+      "valid": true,
+      "version": "13",
+      "isV2Complete": true,
+      "expected": {
+        "ad_storage": { "code": "u", "defaultState": "granted", "updateState": "denied", "effectiveState": "denied" },
+        "analytics_storage": { "code": "u", "defaultState": "granted", "updateState": "denied", "effectiveState": "denied" },
+        "ad_user_data": { "code": "u", "defaultState": "granted", "updateState": "denied", "effectiveState": "denied" },
+        "ad_personalization": { "code": "u", "defaultState": "granted", "updateState": "denied", "effectiveState": "denied" }
+      }
+    },
+    {
+      "name": "all_granted_default_granted_update",
+      "raw": "13v3v3v3v5l1",
+      "valid": true,
+      "version": "13",
+      "isV2Complete": true,
+      "expected": {
+        "ad_storage": { "code": "v", "defaultState": "granted", "updateState": "granted", "effectiveState": "granted" },
+        "analytics_storage": { "code": "v", "defaultState": "granted", "updateState": "granted", "effectiveState": "granted" },
+        "ad_user_data": { "code": "v", "defaultState": "granted", "updateState": "granted", "effectiveState": "granted" },
+        "ad_personalization": { "code": "v", "defaultState": "granted", "updateState": "granted", "effectiveState": "granted" }
+      }
+    },
+    {
+      "name": "no_default_denied_update",
+      "raw": "13m3m3m3m5l1",
+      "valid": true,
+      "version": "13",
+      "isV2Complete": true,
+      "expected": {
+        "ad_storage": { "code": "m", "defaultState": "not_set", "updateState": "denied", "effectiveState": "denied" },
+        "analytics_storage": { "code": "m", "defaultState": "not_set", "updateState": "denied", "effectiveState": "denied" },
+        "ad_user_data": { "code": "m", "defaultState": "not_set", "updateState": "denied", "effectiveState": "denied" },
+        "ad_personalization": { "code": "m", "defaultState": "not_set", "updateState": "denied", "effectiveState": "denied" }
+      }
+    },
+    {
+      "name": "no_default_granted_update",
+      "raw": "13n3n3n3n5l1",
+      "valid": true,
+      "version": "13",
+      "isV2Complete": true,
+      "expected": {
+        "ad_storage": { "code": "n", "defaultState": "not_set", "updateState": "granted", "effectiveState": "granted" },
+        "analytics_storage": { "code": "n", "defaultState": "not_set", "updateState": "granted", "effectiveState": "granted" },
+        "ad_user_data": { "code": "n", "defaultState": "not_set", "updateState": "granted", "effectiveState": "granted" },
+        "ad_personalization": { "code": "n", "defaultState": "not_set", "updateState": "granted", "effectiveState": "granted" }
+      }
+    },
+    {
+      "name": "legacy_v1_missing_v2_signals",
+      "raw": "13p3p3l3l5",
+      "valid": true,
+      "version": "13",
+      "isV2Complete": false,
+      "expected": {
+        "ad_storage": { "code": "p", "defaultState": "denied", "updateState": "not_set", "effectiveState": "denied" },
+        "analytics_storage": { "code": "p", "defaultState": "denied", "updateState": "not_set", "effectiveState": "denied" },
+        "ad_user_data": { "code": "l", "defaultState": "not_set", "updateState": "not_set", "effectiveState": "not_set" },
+        "ad_personalization": { "code": "l", "defaultState": "not_set", "updateState": "not_set", "effectiveState": "not_set" }
+      }
+    },
+    {
+      "name": "all_not_set_l",
+      "raw": "11l1l1l1l5",
+      "valid": true,
+      "version": "11",
+      "isV2Complete": false,
+      "expected": {
+        "ad_storage": { "code": "l", "defaultState": "not_set", "updateState": "not_set", "effectiveState": "not_set" },
+        "analytics_storage": { "code": "l", "defaultState": "not_set", "updateState": "not_set", "effectiveState": "not_set" },
+        "ad_user_data": { "code": "l", "defaultState": "not_set", "updateState": "not_set", "effectiveState": "not_set" },
+        "ad_personalization": { "code": "l", "defaultState": "not_set", "updateState": "not_set", "effectiveState": "not_set" }
+      }
+    },
+    {
+      "name": "mixed_partial_consent_analytics_only_v13",
+      "raw": "13q3r3q3q5l1",
+      "valid": true,
+      "version": "13",
+      "isV2Complete": true,
+      "expected": {
+        "ad_storage": { "code": "q", "defaultState": "denied", "updateState": "denied", "effectiveState": "denied" },
+        "analytics_storage": { "code": "r", "defaultState": "denied", "updateState": "granted", "effectiveState": "granted" },
+        "ad_user_data": { "code": "q", "defaultState": "denied", "updateState": "denied", "effectiveState": "denied" },
+        "ad_personalization": { "code": "q", "defaultState": "denied", "updateState": "denied", "effectiveState": "denied" }
+      }
+    },
+    {
+      "name": "v11_prefix_separator_1_and_2",
+      "raw": "11r2p1v2u5",
+      "valid": true,
+      "version": "11",
+      "isV2Complete": true,
+      "expected": {
+        "ad_storage": { "code": "r", "defaultState": "denied", "updateState": "granted", "effectiveState": "granted" },
+        "analytics_storage": { "code": "p", "defaultState": "denied", "updateState": "not_set", "effectiveState": "denied" },
+        "ad_user_data": { "code": "v", "defaultState": "granted", "updateState": "granted", "effectiveState": "granted" },
+        "ad_personalization": { "code": "u", "defaultState": "granted", "updateState": "denied", "effectiveState": "denied" }
+      }
+    }
+  ],
+  "invalidGcdVectors": [
+    "",
+    "invalid",
+    "13p3p",
+    "13z3p3p3p5l1",
+    "1p3p3p3p5"
+  ]
+}

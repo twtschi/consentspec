@@ -1,0 +1,49 @@
+{
+  "name": "consentspec",
+  "version": "0.1.0",
+  "description": "Declarative CI contract testing CLI for Google Consent Mode v2, GA4, Meta Pixel, and dataLayer",
+  "type": "module",
+  "license": "MIT",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "bin": {
+    "consentspec": "dist/cli.js"
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "build": "tsup src/index.ts src/cli.ts --format esm --dts --clean --target node20 --shims",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run tests/unit tests/e2e/offline-audit.e2e.test.ts",
+    "test:unit": "vitest run tests/unit",
+    "test:e2e": "vitest run tests/e2e/offline-audit.e2e.test.ts",
+    "test:live-smoke": "vitest run tests/e2e/live-smoke.e2e.test.ts"
+  },
+  "keywords": [
+    "google-consent-mode",
+    "consent-mode-v2",
+    "ga4",
+    "meta-pixel",
+    "datalayer",
+    "playwright",
+    "ci",
+    "audit",
+    "cli"
+  ],
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "dependencies": {
+    "playwright": "^1.59.0",
+    "yaml": "^2.7.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "tsup": "^8.4.0",
+    "typescript": "^5.8.0",
+    "vitest": "^3.1.0"
+  }
+}
