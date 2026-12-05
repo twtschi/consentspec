@@ -168,6 +168,32 @@
         "ad_user_data": { "code": "v", "defaultState": "granted", "updateState": "granted", "effectiveState": "granted" },
         "ad_personalization": { "code": "u", "defaultState": "granted", "updateState": "denied", "effectiveState": "denied" }
       }
+    },
+    {
+      "name": "live_capture_cookiebot_usercentrics_uppercase_P_separator",
+      "raw": "13p3pPp2p5l1",
+      "valid": true,
+      "version": "13",
+      "isV2Complete": true,
+      "expected": {
+        "ad_storage": { "code": "p", "defaultState": "denied", "updateState": "not_set", "effectiveState": "denied" },
+        "analytics_storage": { "code": "p", "defaultState": "denied", "updateState": "not_set", "effectiveState": "denied" },
+        "ad_user_data": { "code": "p", "defaultState": "denied", "updateState": "not_set", "effectiveState": "denied" },
+        "ad_personalization": { "code": "p", "defaultState": "denied", "updateState": "not_set", "effectiveState": "denied" }
+      }
+    },
+    {
+      "name": "live_capture_google_marketing_platform",
+      "raw": "13r3r3l3r5l1",
+      "valid": true,
+      "version": "13",
+      "isV2Complete": false,
+      "expected": {
+        "ad_storage": { "code": "r", "defaultState": "denied", "updateState": "granted", "effectiveState": "granted" },
+        "analytics_storage": { "code": "r", "defaultState": "denied", "updateState": "granted", "effectiveState": "granted" },
+        "ad_user_data": { "code": "l", "defaultState": "not_set", "updateState": "not_set", "effectiveState": "not_set" },
+        "ad_personalization": { "code": "r", "defaultState": "denied", "updateState": "granted", "effectiveState": "granted" }
+      }
     }
   ],
   "invalidGcdVectors": [

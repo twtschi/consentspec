@@ -66,7 +66,9 @@ export function decodeGcd(raw: string): GcdDecoded {
     };
   }
 
-  const pattern = /^(\d{2})([a-z])(\d)([a-z])(\d)([a-z])(\d)([a-z])(\d.*)?$/i;
+  // Separator tokens between the 4 lowercase state codes may be digits (1/2/3)
+  // or uppercase metadata flags emitted by live gtag.js CMP templates (e.g. "13p3pPp2p5l1").
+  const pattern = /^(\d{2})([a-z])([0-9A-Z])([a-z])([0-9A-Z])([a-z])([0-9A-Z])([a-z])(\d.*)?$/;
   const match = pattern.exec(trimmed);
   if (!match) {
     return {
