@@ -7,8 +7,11 @@ import type { Ga4Hit } from '../../src/core/types.js';
 const LIVE_SITES = [
   { name: 'Google Analytics Marketing Platform', url: 'https://marketingplatform.google.com/about/analytics/' },
   { name: 'Cookiebot', url: 'https://www.cookiebot.com/' },
-  { name: 'OneTrust', url: 'https://www.onetrust.com/' },
-  { name: 'Usercentrics', url: 'https://usercentrics.com/' }
+  { name: 'Usercentrics', url: 'https://usercentrics.com/' },
+  { name: 'CookieYes', url: 'https://www.cookieyes.com/' },
+  { name: 'Simo Ahava Blog', url: 'https://www.simoahava.com/' },
+  { name: 'Stape', url: 'https://stape.io/' },
+  { name: 'Didomi', url: 'https://www.didomi.io/' }
 ];
 
 describe('Live Public Site Smoke Check (Real gtag.js / g/collect Wire Verification)', () => {
@@ -40,7 +43,7 @@ describe('Live Public Site Smoke Check (Real gtag.js / g/collect Wire Verificati
 
         try {
           await page.goto(site.url, { waitUntil: 'domcontentloaded', timeout: 25000 });
-          await page.waitForTimeout(4500);
+          await page.waitForTimeout(5500);
         } catch {
           // Record whatever was captured even if slow third-party resources stall
         } finally {
