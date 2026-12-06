@@ -67,3 +67,7 @@ npm run test:live-smoke  # Optional live-site smoke test
 ## License
 
 MIT
+
+## Hosted API & MCP Early Access
+
+Looking for EU-hosted CI runners or Remote MCP Server integration? See [ConsentSpec Early Access](https://twtschi.github.io/tools-early-access/consentspec/).
