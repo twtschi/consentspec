@@ -1,0 +1,36 @@
+url: https://staging.example.com
+timeoutMs: 20000
+settleMs: 800
+cmp:
+  # Built-in presets: "cookiebot" | "onetrust" | "custom"
+  preset: custom
+  acceptSelector: "#cmp-accept"
+  rejectSelector: "#cmp-reject"
+  # Optional for two-layer / Shadow DOM / cross-origin iframe banners:
+  # openPreferencesSelector: "#open-prefs"
+  # savePreferencesSelector: "#save-prefs"
+  # shadowHostSelector: "#usercentrics-root"
+  # iframeSelector: "iframe[src*='consent']"
+expect:
+  requireConsentDefault: true
+  requireDefaultBeforeTags: true
+  requireV2Signals: true
+  requirePreConsentDenied: true
+  requireRejectMaintained: true
+  requireAcceptGranted: true
+  forbidMetaBeforeConsent: true
+  forbidMetaAfterReject: true
+  forbiddenCookiesBeforeConsent:
+    - _fbp
+    - _fbc
+    - _ga
+    - _gid
+    - _gcl_au
+  ga4Events:
+    - event: page_view
+      phase: after_accept
+  dataLayerEvents:
+    - event: add_to_cart
+      phase: after_accept
+      params:
+        ecommerce.currency: USD

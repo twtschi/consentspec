@@ -17,6 +17,7 @@
   "scripts": {
     "build": "tsup src/index.ts src/cli.ts --format esm --dts --clean --target node20 --shims",
     "typecheck": "tsc --noEmit",
+    "demo": "node examples/offline-demo.mjs",
     "test": "vitest run tests/unit tests/e2e/offline-audit.e2e.test.ts",
     "test:unit": "vitest run tests/unit",
     "test:e2e": "vitest run tests/e2e/offline-audit.e2e.test.ts",
