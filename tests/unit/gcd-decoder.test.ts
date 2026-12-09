@@ -37,4 +37,17 @@ describe('GCS & GCD Golden Test Vectors', () => {
     }
     expect(isKnownGcdCode('z')).toBe(false);
   });
+
+  it('WARNING-2: accepts letter-prefixed trailing metadata such as 13p3p3p3pl1 while rejecting invalid symbols', () => {
+    const res = decodeGcd('13p3p3p3pl1');
+    expect(res.valid).toBe(true);
+    expect(res.version).toBe('13');
+    expect(res.trailing).toBe('l1');
+    expect(res.isV2Complete).toBe(true);
+    expect(res.signals.ad_storage.effectiveState).toBe('denied');
+    expect(res.signals.ad_personalization.effectiveState).toBe('denied');
+
+    const badPunct = decodeGcd('13p3p3p3p!@#');
+    expect(badPunct.valid).toBe(false);
+  });
 });

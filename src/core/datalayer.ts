@@ -86,19 +86,35 @@ export function buildDataLayerInitScript(): string {
   })();`;
 }
 
+export interface DataLayerDefaultCommand {
+  index: number;
+  payload: Record<string, unknown>;
+  regions: string[];
+}
+
 export interface DataLayerConsentAnalysis {
   hasDefault: boolean;
   defaultIndex: number;
+  lateDefaultIndex: number;
   firstGtmOrTagIndex: number;
   defaultBeforeTags: boolean;
   defaultPayload: Record<string, unknown>;
+  defaultCommands: DataLayerDefaultCommand[];
+  hasRegionalDefault: boolean;
   missingV2Signals: ConsentSignalName[];
+  nonDeniedDefaultSignals: ConsentSignalName[];
   defaultAllDenied: boolean;
   updates: Array<{ index: number; payload: Record<string, unknown> }>;
 }
 
+function extractRegions(payload: Record<string, unknown>): string[] {
+  const reg = payload.region;
+  if (!Array.isArray(reg)) return [];
+  return reg.filter((item): item is string => typeof item === 'string' && item.trim().length > 0);
+}
+
 export function analyzeDataLayerConsent(records: DataLayerRecord[]): DataLayerConsentAnalysis {
-  const defaultRec = records.find(
+  const defaultRecs = records.filter(
     (r) => r.kind === 'consent' && r.command === 'consent' && r.subcommand === 'default'
   );
   const firstTagRec = records.find(
@@ -109,31 +125,59 @@ export function analyzeDataLayerConsent(records: DataLayerRecord[]): DataLayerCo
       (r.kind === 'command' && (r.command === 'config' || r.command === 'event'))
   );
 
-  const defaultIndex = defaultRec ? defaultRec.index : -1;
-  const firstGtmOrTagIndex = firstTagRec ? firstTagRec.index : -1;
-  const defaultBeforeTags =
-    defaultRec !== undefined && (firstTagRec === undefined || defaultIndex < firstGtmOrTagIndex);
+  const defaultCommands: DataLayerDefaultCommand[] = defaultRecs.map((r) => ({
+    index: r.index,
+    payload: r.payload,
+    regions: extractRegions(r.payload)
+  }));
 
-  const defaultPayload = defaultRec?.payload ?? {};
+  const defaultIndex = defaultRecs.length > 0 ? defaultRecs[0].index : -1;
+  const firstGtmOrTagIndex = firstTagRec ? firstTagRec.index : -1;
+  const lateDefault =
+    firstTagRec !== undefined ? defaultRecs.find((r) => r.index >= firstGtmOrTagIndex) : undefined;
+  const lateDefaultIndex = lateDefault ? lateDefault.index : -1;
+  const defaultBeforeTags = defaultRecs.length > 0 && lateDefault === undefined;
+
+  // Merge unscoped global defaults first, then layer region-scoped defaults on top.
+  // This reflects Google Consent Mode v2 semantics where a regional default (e.g. EEA)
+  // overrides a global default regardless of push order, and also supports split v1+v2 defaults.
+  const globalDefaults = defaultCommands.filter((c) => c.regions.length === 0);
+  const regionalDefaults = defaultCommands.filter((c) => c.regions.length > 0);
+  const defaultPayload: Record<string, unknown> = {};
+  for (const cmd of [...globalDefaults, ...regionalDefaults]) {
+    for (const [k, v] of Object.entries(cmd.payload)) {
+      if (k !== 'region' && v !== undefined) {
+        defaultPayload[k] = v;
+      }
+    }
+  }
+
   const missingV2Signals = REQUIRED_V2_SIGNALS.filter(
     (sig) => typeof defaultPayload[sig] !== 'string'
   );
+  const nonDeniedDefaultSignals = REQUIRED_V2_SIGNALS.filter(
+    (sig) => typeof defaultPayload[sig] === 'string' && defaultPayload[sig] !== 'denied'
+  );
   const defaultAllDenied =
-    defaultRec !== undefined &&
+    defaultRecs.length > 0 &&
     missingV2Signals.length === 0 &&
-    REQUIRED_V2_SIGNALS.every((sig) => defaultPayload[sig] === 'denied');
+    nonDeniedDefaultSignals.length === 0;
 
   const updates = records
     .filter((r) => r.kind === 'consent' && r.command === 'consent' && r.subcommand === 'update')
     .map((r) => ({ index: r.index, payload: r.payload }));
 
   return {
-    hasDefault: defaultRec !== undefined,
+    hasDefault: defaultRecs.length > 0,
     defaultIndex,
+    lateDefaultIndex,
     firstGtmOrTagIndex,
     defaultBeforeTags,
     defaultPayload,
+    defaultCommands,
+    hasRegionalDefault: regionalDefaults.length > 0,
     missingV2Signals,
+    nonDeniedDefaultSignals,
     defaultAllDenied,
     updates
   };

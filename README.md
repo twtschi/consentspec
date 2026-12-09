@@ -151,11 +151,13 @@ Findings:
 | **Consent Mode v2** | `GCM_V2_MISSING_SIGNALS` | `pre_consent` / `overall` | Missing `ad_storage`, `analytics_storage`, `ad_user_data`, or `ad_personalization` (or wire `gcd` code `l`) |
 | **Consent Mode v2** | `GCM_PRECONSENT_NOT_DENIED` | `pre_consent` | Default consent command granted a signal before user interaction |
 | **Wire Verification** | `GCM_PRECONSENT_WIRE_GRANTED` | `pre_consent` | Outgoing GA4 `/g/collect` hit transmitted granted `gcd` or `gcs` before consent |
-| **Wire Verification** | `GCM_REJECT_VIOLATION` | `after_reject` | Outgoing GA4 hit transmitted granted `gcd` signals after clicking Reject All |
-| **Wire Verification** | `GCM_ACCEPT_NOT_GRANTED` | `after_accept` | Clicking Accept All failed to grant all four v2 signals in `dataLayer` or GA4 hits |
+| **Wire Verification** | `GCM_INVALID_GCD` | Any phase | Outgoing GA4 `/g/collect` hit sent a malformed or unknown `gcd` wire code (fail-closed) |
+| **Wire Verification** | `GCM_REJECT_VIOLATION` | `after_reject` | Outgoing GA4 `gcd`/`gcs` hit or `dataLayer` consent update granted signals after Reject All |
+| **CMP Action** | `CMP_REJECT_ACTION_FAILED` | `after_reject` | Reject All click could not be completed (`cmpActionTaken="not_found"`), preventing false passes |
+| **Wire Verification** | `GCM_ACCEPT_NOT_GRANTED` | `after_accept` | Clicking Accept All failed to grant all four v2 signals in `dataLayer` or GA4 `gcd` hits |
 | **Meta Pixel** | `META_PRECONSENT_LEAK` | `pre_consent` | `facebook.com/tr` request or `_fbp`/`_fbc` cookie observed before consent |
 | **Meta Pixel** | `META_REJECT_LEAK` | `after_reject` | `facebook.com/tr` request or `_fbp`/`_fbc` cookie observed after Reject All |
-| **Cookies** | `COOKIE_PRECONSENT_LEAK` | `pre_consent` | Forbidden cookies (`_fbp`, `_fbc`, `_ga`, `_gid`, `_gcl_au`, or custom list) set pre-consent |
+| **Cookies** | `COOKIE_PRECONSENT_LEAK` | `pre_consent` | Forbidden cookies (`_fbp`, `_fbc`, `_ga`, `_ga_*`, `_gid`, `_gcl_au`, `_gcl_*`, or custom list) set pre-consent |
 | **Cookies** | `COOKIE_REJECT_LEAK` | `after_reject` | Forbidden cookies set or retained after Reject All |
 | **Event Contracts** | `GA4_*` / `META_*` / `DATALAYER_*` | Configurable | `_EVENT_MISSING`, `_SCHEMA_MISMATCH` (exact or regex param check), or `_FORBIDDEN_EVENT` |
 

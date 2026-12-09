@@ -1,12 +1,34 @@
 import { analyzeDataLayerConsent } from './datalayer.js';
+import { decodeGcd, decodeGcs } from './gcd-decoder.js';
 import {
   REQUIRED_V2_SIGNALS,
   type AuditExpectations,
   type AuditFinding,
   type AuditPhase,
   type EventAssertionRule,
+  type Ga4Hit,
+  type GcdDecoded,
+  type GcsDecoded,
   type PhaseCapture
 } from './types.js';
+
+const DEFAULT_FORBIDDEN_COOKIES = ['_fbp', '_fbc', '_ga', '_ga_*', '_gid', '_gcl_au', '_gcl_*'];
+
+function resolveGcd(hit: Ga4Hit): GcdDecoded | undefined {
+  if (hit.gcd) return hit.gcd;
+  if (hit.gcdRaw !== undefined && hit.gcdRaw.trim() !== '') {
+    return decodeGcd(hit.gcdRaw);
+  }
+  return undefined;
+}
+
+function resolveGcs(hit: Ga4Hit): GcsDecoded | undefined {
+  if (hit.gcs) return hit.gcs;
+  if (hit.gcsRaw !== undefined && hit.gcsRaw.trim() !== '') {
+    return decodeGcs(hit.gcsRaw);
+  }
+  return undefined;
+}
 
 const DEFAULT_EXPECTATIONS: Required<
   Pick<
@@ -183,13 +205,30 @@ export function evaluateAudit(
   }
 
   if (exp.requireDefaultBeforeTags && dlPre.hasDefault && !dlPre.defaultBeforeTags) {
+    const offendingIndex = dlPre.lateDefaultIndex >= 0 ? dlPre.lateDefaultIndex : dlPre.defaultIndex;
     findings.push({
       ruleId: 'GCM_DEFAULT_ORDER',
       severity: 'error',
       phase: 'pre_consent',
-      message: `Consent default (index ${dlPre.defaultIndex}) fired after tag execution (index ${dlPre.firstGtmOrTagIndex}).`,
-      details: { defaultIndex: dlPre.defaultIndex, firstTagIndex: dlPre.firstGtmOrTagIndex }
+      message: `Consent default (index ${offendingIndex}) fired after tag execution (index ${dlPre.firstGtmOrTagIndex}).`,
+      details: { defaultIndex: offendingIndex, firstTagIndex: dlPre.firstGtmOrTagIndex }
     });
+  }
+
+  // Fail-closed check for malformed / unknown gcd wire parameters across all phases
+  for (const capture of [pre, rej, acc]) {
+    for (const hit of capture.ga4Hits) {
+      const gcd = resolveGcd(hit);
+      if (gcd && !gcd.valid) {
+        findings.push({
+          ruleId: 'GCM_INVALID_GCD',
+          severity: 'error',
+          phase: capture.phase,
+          message: `GA4 hit sent invalid or unknown gcd="${hit.gcdRaw ?? gcd.raw}" (${gcd.error ?? 'malformed gcd'}).`,
+          details: { gcd: hit.gcdRaw ?? gcd.raw, error: gcd.error }
+        });
+      }
+    }
   }
 
   if (exp.requireV2Signals) {
@@ -202,92 +241,152 @@ export function evaluateAudit(
         details: { missingSignals: dlPre.missingV2Signals }
       });
     }
-    const incompleteWireHit = [...pre.ga4Hits, ...rej.ga4Hits, ...acc.ga4Hits].find(
-      (h) => h.gcd && h.gcd.valid && !h.gcd.isV2Complete
-    );
-    if (incompleteWireHit?.gcd) {
+    const incompleteWireHit = [...pre.ga4Hits, ...rej.ga4Hits, ...acc.ga4Hits].find((h) => {
+      const gcd = resolveGcd(h);
+      return gcd && gcd.valid && !gcd.isV2Complete;
+    });
+    const incompleteGcd = incompleteWireHit ? resolveGcd(incompleteWireHit) : undefined;
+    if (incompleteGcd) {
       findings.push({
         ruleId: 'GCM_V2_MISSING_SIGNALS',
         severity: 'error',
         phase: 'overall',
-        message: `GA4 wire gcd="${incompleteWireHit.gcd.raw}" has unset v2 signals (code "l").`,
-        details: { gcd: incompleteWireHit.gcd.raw, signals: incompleteWireHit.gcd.signals }
+        message: `GA4 wire gcd="${incompleteGcd.raw}" has unset v2 signals (code "l").`,
+        details: { gcd: incompleteGcd.raw, signals: incompleteGcd.signals }
       });
     }
   }
 
   // 2. Pre-Consent Denied checks (dataLayer + GA4 wire gcs/gcd)
   if (exp.requirePreConsentDenied) {
-    if (dlPre.hasDefault && dlPre.missingV2Signals.length === 0 && !dlPre.defaultAllDenied) {
+    if (dlPre.hasDefault && dlPre.nonDeniedDefaultSignals.length > 0) {
       findings.push({
         ruleId: 'GCM_PRECONSENT_NOT_DENIED',
         severity: 'error',
         phase: 'pre_consent',
-        message: 'Pre-consent default signals were not all set to "denied".',
-        details: { defaultPayload: dlPre.defaultPayload }
+        message: `Pre-consent default signal(s) were not set to "denied": ${dlPre.nonDeniedDefaultSignals.join(', ')}.`,
+        details: {
+          nonDeniedSignals: dlPre.nonDeniedDefaultSignals,
+          defaultPayload: dlPre.defaultPayload
+        }
       });
     }
     for (const hit of pre.ga4Hits) {
-      if (hit.gcd?.valid) {
+      const gcd = resolveGcd(hit);
+      if (gcd?.valid) {
         const grantedSignals = REQUIRED_V2_SIGNALS.filter(
-          (s) => hit.gcd!.signals[s].effectiveState === 'granted'
+          (s) => gcd.signals[s].effectiveState === 'granted'
         );
         if (grantedSignals.length > 0) {
           findings.push({
             ruleId: 'GCM_PRECONSENT_WIRE_GRANTED',
             severity: 'error',
             phase: 'pre_consent',
-            message: `GA4 hit sent granted signal(s) (${grantedSignals.join(', ')}) before consent via gcd="${hit.gcd.raw}".`
+            message: `GA4 hit sent granted signal(s) (${grantedSignals.join(', ')}) before consent via gcd="${gcd.raw}".`
           });
         }
       }
-      if (hit.gcs?.valid && (hit.gcs.ad_storage === 'granted' || hit.gcs.analytics_storage === 'granted')) {
+      const gcs = resolveGcs(hit);
+      if (gcs?.valid && (gcs.ad_storage === 'granted' || gcs.analytics_storage === 'granted')) {
         findings.push({
           ruleId: 'GCM_PRECONSENT_WIRE_GRANTED',
           severity: 'error',
           phase: 'pre_consent',
-          message: `GA4 hit sent granted gcs="${hit.gcs.raw}" before user consent.`
+          message: `GA4 hit sent granted gcs="${gcs.raw}" before user consent.`
         });
       }
     }
   }
 
-  // 3. Reject-All checks
+  // 3. Reject-All checks (CMP action + dataLayer updates + GA4 wire gcd & gcs)
   if (exp.requireRejectMaintained) {
+    if (rej.cmpActionTaken === 'not_found') {
+      findings.push({
+        ruleId: 'CMP_REJECT_ACTION_FAILED',
+        severity: 'error',
+        phase: 'after_reject',
+        message: rej.cmpDetected
+          ? `Detected CMP "${rej.cmpDetected}", but Reject All action could not be completed (cmpActionTaken="not_found").`
+          : 'Reject All action could not be completed because no CMP banner or reject control was found (cmpActionTaken="not_found").',
+        details: { cmpDetected: rej.cmpDetected, cmpActionTaken: rej.cmpActionTaken }
+      });
+    }
+
+    const dlRej = analyzeDataLayerConsent(rej.dataLayer);
+    for (const upd of dlRej.updates) {
+      const grantedSignals = REQUIRED_V2_SIGNALS.filter((s) => upd.payload[s] === 'granted');
+      if (grantedSignals.length > 0) {
+        findings.push({
+          ruleId: 'GCM_REJECT_VIOLATION',
+          severity: 'error',
+          phase: 'after_reject',
+          message: `dataLayer consent update granted signal(s) (${grantedSignals.join(', ')}) after Reject All.`,
+          details: { index: upd.index, grantedSignals, payload: upd.payload }
+        });
+      }
+    }
+
     for (const hit of rej.ga4Hits) {
-      if (hit.gcd?.valid) {
+      const gcd = resolveGcd(hit);
+      if (gcd?.valid) {
         const grantedSignals = REQUIRED_V2_SIGNALS.filter(
-          (s) => hit.gcd!.signals[s].effectiveState === 'granted'
+          (s) => gcd.signals[s].effectiveState === 'granted'
         );
         if (grantedSignals.length > 0) {
           findings.push({
             ruleId: 'GCM_REJECT_VIOLATION',
             severity: 'error',
             phase: 'after_reject',
-            message: `GA4 hit sent granted signal(s) (${grantedSignals.join(', ')}) after Reject All via gcd="${hit.gcd.raw}".`
+            message: `GA4 hit sent granted signal(s) (${grantedSignals.join(', ')}) after Reject All via gcd="${gcd.raw}".`
           });
         }
+      }
+      const gcs = resolveGcs(hit);
+      if (gcs?.valid && (gcs.ad_storage === 'granted' || gcs.analytics_storage === 'granted')) {
+        findings.push({
+          ruleId: 'GCM_REJECT_VIOLATION',
+          severity: 'error',
+          phase: 'after_reject',
+          message: `GA4 hit sent granted gcs="${gcs.raw}" after Reject All.`
+        });
       }
     }
   }
 
-  // 4. Accept-All checks
+  // 4. Accept-All checks (never let 2-signal gcs override failing/present 4-signal gcd)
   if (exp.requireAcceptGranted) {
     const dlAcc = analyzeDataLayerConsent(acc.dataLayer);
     const hasGrantedUpdate = dlAcc.updates.some((u) =>
       REQUIRED_V2_SIGNALS.every((s) => u.payload[s] === 'granted')
     );
-    const hasGrantedWire = acc.ga4Hits.some(
-      (h) =>
-        (h.gcd?.valid && REQUIRED_V2_SIGNALS.every((s) => h.gcd!.signals[s].effectiveState === 'granted')) ||
-        (h.gcs?.valid && h.gcs.ad_storage === 'granted' && h.gcs.analytics_storage === 'granted')
-    );
-    if (!hasGrantedUpdate && !hasGrantedWire) {
+
+    const accHitsWithGcd = acc.ga4Hits.filter((h) => resolveGcd(h) !== undefined);
+    const hasGrantedGcdWire = accHitsWithGcd.some((h) => {
+      const gcd = resolveGcd(h);
+      return Boolean(
+        gcd?.valid && REQUIRED_V2_SIGNALS.every((s) => gcd.signals[s].effectiveState === 'granted')
+      );
+    });
+    const hasGrantedV1GcsOnlyWire = acc.ga4Hits.some((h) => {
+      if (resolveGcd(h) !== undefined) return false;
+      const gcs = resolveGcs(h);
+      return Boolean(gcs?.valid && gcs.ad_storage === 'granted' && gcs.analytics_storage === 'granted');
+    });
+
+    const acceptSatisfied =
+      accHitsWithGcd.length > 0
+        ? hasGrantedGcdWire
+        : hasGrantedUpdate || (!exp.requireV2Signals && hasGrantedV1GcsOnlyWire);
+
+    if (!acceptSatisfied) {
       findings.push({
         ruleId: 'GCM_ACCEPT_NOT_GRANTED',
         severity: 'error',
         phase: 'after_accept',
-        message: 'Accept All did not result in granted Consent Mode v2 signals in dataLayer or GA4 requests.'
+        message:
+          accHitsWithGcd.length > 0
+            ? 'Accept All did not result in all 4 Consent Mode v2 signals granted on outgoing GA4 gcd wire hits.'
+            : 'Accept All did not result in granted Consent Mode v2 signals in dataLayer or GA4 requests.'
       });
     }
   }
@@ -320,8 +419,8 @@ export function evaluateAudit(
   }
 
   // 6. Cookie leak checks
-  const defaultForbiddenPre = exp.forbiddenCookiesBeforeConsent ?? ['_fbp', '_fbc', '_ga', '_gid', '_gcl_au'];
-  const defaultForbiddenRej = exp.forbiddenCookiesAfterReject ?? ['_fbp', '_fbc', '_ga', '_gid', '_gcl_au'];
+  const defaultForbiddenPre = exp.forbiddenCookiesBeforeConsent ?? DEFAULT_FORBIDDEN_COOKIES;
+  const defaultForbiddenRej = exp.forbiddenCookiesAfterReject ?? DEFAULT_FORBIDDEN_COOKIES;
   checkCookieForbidden(pre, defaultForbiddenPre, 'COOKIE_PRECONSENT_LEAK', findings);
   checkCookieForbidden(rej, defaultForbiddenRej, 'COOKIE_REJECT_LEAK', findings);
 
