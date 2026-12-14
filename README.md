@@ -286,7 +286,7 @@ Use **GTM Tag Assistant** while interactively building tags; run **ConsentSpec**
 
 ```bash
 npm run typecheck         # TypeScript strict check
-npm test                  # Unit tests + 9 deterministic offline Playwright E2E fixtures (22 tests)
+npm test                  # 19 unit tests + 10 offline Playwright E2E tests (9 fixtures + CLI; 29 tests total)
 npm run demo              # Live CLI pass/fail walkthrough against built-in local fixtures
 npm run test:live-smoke   # Optional live-site smoke test against public GA4/CMP sites
 ```
