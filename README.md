@@ -8,6 +8,8 @@
 
 **Deterministic CI contract testing CLI for Google Consent Mode v2, GA4, Meta Pixel, and `window.dataLayer`.**
 
+> **Ready-to-Use Hosted API & Remote MCP Service:** Don't want to self-host? Call our live deployed REST API & Remote MCP server right now at **[OpenBot Tools Pro Portal — ConsentSpec](https://openbot-pro-portal.stst55.workers.dev/?service=consentspec)** (free instant Sandbox Key, 30 req/hr, no credit card).
+
 Consent banner changes, GTM container edits, and tag-ordering regressions routinely break EEA Google Consent Mode v2 (`gcs` / `gcd`) or leak Meta Pixel `_fbp` cookies before consent — silently costing ad attribution and creating GDPR compliance risk. ConsentSpec runs three isolated Playwright browser contexts (**Pre-Consent**, **Reject All**, and **Accept All**) against localhost, private staging, or production URLs and fails CI with structured diagnostics whenever consent or tracking contracts regress.
 
 ---
@@ -297,4 +299,43 @@ MIT — see [LICENSE](./LICENSE).
 
 ---
 
-Looking for EU-hosted CI runners or Remote MCP Server integration? See [ConsentSpec Early Access](https://twtschi.github.io/tools-early-access/consentspec/).
+## Hosted REST API & Remote MCP Service
+
+The full ConsentSpec codebase is MIT open source so you can self-host or run Playwright CI checks locally at `$0`. If you want an immediately callable HTTPS endpoint or Remote MCP server for AI agents (Claude Desktop, Cursor, OpenBot) without managing infrastructure, use our live deployed gateway:
+
+- **Live Service Portal & Free Sandbox Key**: [https://openbot-pro-portal.stst55.workers.dev/?service=consentspec](https://openbot-pro-portal.stst55.workers.dev/?service=consentspec)
+- **Hosted REST API**: `POST https://openbot-pro-portal.stst55.workers.dev/api/consentspec/v1/inspect-url`
+- **Remote MCP (Streamable HTTP JSON-RPC 2.0)**: `https://openbot-pro-portal.stst55.workers.dev/mcp/consentspec` (tool: `inspect_consent_url`)
+
+### Quick REST Example
+
+```bash
+curl -X POST "https://openbot-pro-portal.stst55.workers.dev/api/consentspec/v1/inspect-url" \
+  -H "Authorization: Bearer sk_test_YOUR_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"url":"https://www.google-analytics.com/g/collect?v=2&tid=G-TEST12345&gcs=G111&gcd=13r3r3r3r5"}'
+```
+
+### Remote MCP Client Config (`mcpServers`)
+
+```json
+{
+  "mcpServers": {
+    "consentspec": {
+      "url": "https://openbot-pro-portal.stst55.workers.dev/mcp/consentspec",
+      "headers": {
+        "Authorization": "Bearer sk_test_YOUR_KEY"
+      }
+    }
+  }
+}
+```
+
+### Self-Host vs Hosted Service
+
+| Capability | Self-Host CLI (MIT / GitHub) | Hosted API & Remote MCP Portal |
+| :--- | :---: | :---: |
+| Full 3-state Playwright browser audit (`Pre-Consent` / `Reject` / `Accept`) | ✓ | — |
+| Instant HTTPS REST API (`/api/consentspec/v1/inspect-url`) for `gcs`/`gcd` decoding | — | ✓ |
+| Zero-setup Remote MCP Server (`/mcp/consentspec`) for AI agents | — | ✓ |
+| Unified API key & hourly quota management (Sandbox 30 req/hr free) | — | ✓ |
